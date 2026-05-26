@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>$TOKEN — TGE Simulation</title>
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #0e0e0e;
+  --card: #161616;
+  --border: #1e1e1e;
+  --green: #4ade80;
+  --text: #ffffff;
+  --muted: #555;
+  --subtle: #222;
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, 'SF Pro Display', 'Inter', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 40px 32px;
+}
+
+.container {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 48px;
+  align-items: center;
+  max-width: 1080px;
+  width: 100%;
+}
+
+/* ── Left ────────────────────────────────────────────────────────────── */
+.left { display: flex; flex-direction: column; }
+
+.eyebrow {
+  font-size: 14px;
+  color: #999;
+  line-height: 1.6;
+  margin-bottom: 24px;
+  max-width: 280px;
+  font-weight: 400;
+}
+
+.eyebrow strong { color: var(--text); font-weight: 500; }
+
+.stat { margin-bottom: 20px; }
+
+.stat-label {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 2px;
+  letter-spacing: 0;
+}
+
+.big {
+  font-size: 64px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  transition: all 0.15s ease;
+}
+
+.big.mcap { color: var(--text); }
+
+.big.mult {
+  font-size: 36px;
+  color: var(--green);
+  font-weight: 600;
+}
+
+.divider {
+  width: 100%;
+  height: 1px;
+  background: var(--subtle);
+  margin: 20px 0;
+}
+
+.description {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.8;
+  max-width: 280px;
+  margin-bottom: 24px;
+}
+
+/* ── Controls ─────────────────────────────────────────────────────────── */
+.controls { display: flex; flex-direction: column; gap: 16px; }
+
+.ctrl-label {
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.ctrl-label em {
+  font-style: normal;
+  color: var(--green);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+input[type="range"] {
+  width: 100%;
+  -webkit-appearance: none;
+  height: 2px;
+  background: #2a2a2a;
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--green);
+  cursor: pointer;
+  box-shadow: 0 0 12px rgba(74,222,128,0.5);
+}
+
+.input-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #151515;
+  border: 1px solid var(--subtle);
+  border-radius: 7px;
+  padding: 6px 10px;
+  transition: border-color 0.15s;
+}
+
+.field:focus-within { border-color: #333; }
+
+.field input {
+  background: none;
+  border: none;
+  color: var(--text);
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+  width: 70px;
+  font-variant-numeric: tabular-nums;
+}
+
+.field span {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.cap-note {
+  font-size: 11px;
+  color: #e3b341;
+  display: none;
+  padding: 6px 10px;
+  background: rgba(227,179,65,0.06);
+  border-radius: 6px;
+  border: 1px solid rgba(227,179,65,0.15);
+  line-height: 1.5;
+}
+.cap-note.show { display: block; }
+
+/* ── Buy simulation ───────────────────────────────────────────────────── */
+.buy-section {
+  padding-top: 20px;
+  border-top: 1px solid var(--subtle);
+  margin-top: 4px;
+}
+
+.buy-label {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.buy-btns {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.buy-btn {
+  background: #151515;
+  border: 1px solid var(--subtle);
+  border-radius: 7px;
+  padding: 8px 14px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.12s;
+  letter-spacing: -0.01em;
+}
+
+.buy-btn:hover {
+  background: rgba(74,222,128,0.08);
+  border-color: rgba(74,222,128,0.35);
+  color: var(--green);
+  transform: translateY(-1px);
+}
+
+.buy-btn:active {
+  transform: translateY(0);
+  background: rgba(74,222,128,0.15);
+}
+
+.buy-btn.reset {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.buy-btn.reset:hover {
+  background: rgba(255,255,255,0.04);
+  border-color: #333;
+  color: #aaa;
+}
+
+/* ── Live section ─────────────────────────────────────────────────────── */
+.live-section {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.live-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.live-btn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: #151515;
+  border: 1px solid var(--subtle);
+  border-radius: 7px;
+  padding: 7px 12px;
+  color: var(--muted);
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.live-btn:hover { border-color: #333; color: #aaa; }
+
+.live-btn.active {
+  border-color: rgba(74,222,128,0.4);
+  color: var(--green);
+  background: rgba(74,222,128,0.06);
+}
+
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+
+.live-btn.active .live-dot {
+  background: var(--green);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(74,222,128,0.5); }
+  50% { box-shadow: 0 0 0 5px rgba(74,222,128,0); }
+}
+
+.demo-btn {
+  background: #151515;
+  border: 1px solid var(--subtle);
+  border-radius: 7px;
+  padding: 7px 12px;
+  color: var(--muted);
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.demo-btn:hover { border-color: #333; color: #aaa; }
+
+.api-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #111;
+  border: 1px solid var(--subtle);
+  border-radius: 7px;
+  padding: 6px 10px;
+  width: 100%;
+}
+.api-field input {
+  background: none;
+  border: none;
+  color: #888;
+  font-size: 11px;
+  font-family: 'SF Mono', monospace;
+  outline: none;
+  width: 100%;
+  min-width: 0;
+}
+.api-field input::placeholder { color: #3a3a3a; }
+.api-field span { font-size: 10px; color: var(--muted); white-space: nowrap; }
+
+.live-status {
+  font-size: 10px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  min-height: 14px;
+}
+.live-status.ok { color: rgba(74,222,128,0.7); }
+.live-status.err { color: #f87171; }
+
+/* ── Chart card ───────────────────────────────────────────────────────── */
+.chart-card {
+  background: #131313;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  min-height: 360px;
+}
+
+/* dot grid */
+.chart-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, rgba(255,255,255,0.055) 1px, transparent 1px);
+  background-size: 26px 26px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+canvas#chart {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+.chart-label {
+  position: absolute;
+  z-index: 2;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.chart-label.start {
+  bottom: 18px;
+  left: 22px;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255,255,255,0.3);
+}
+
+.chart-label.end {
+  top: 16px;
+  right: 20px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.chart-label.end.visible { opacity: 1; }
+
+.cap-tag {
+  position: absolute;
+  z-index: 2;
+  font-size: 10px;
+  color: rgba(227,179,65,0.7);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 800px) {
+  .container { grid-template-columns: 1fr; }
+  .big { font-size: 48px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Left panel -->
+  <div class="left">
+    <p class="eyebrow">
+      If <strong id="eyebrow-eth">0 ETH</strong> raised in presale was treated as direct buy pressure on launch day —
+    </p>
+
+    <div class="stat">
+      <div class="stat-label">Market cap</div>
+      <div class="big mcap" id="mcap-val">$20,000</div>
+    </div>
+
+    <div class="stat">
+      <div class="stat-label">Multiplier from launch</div>
+      <div class="big mult" id="mult-val">1.00x</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <p class="description">
+      Token launches at $20K FDV into a single-sided Uniswap v4 LP (70B tokens, $1.3B upper bound). Presale ETH is simulated as equivalent buy pressure, moving the bonding curve and setting your opening market cap at TGE.
+    </p>
+
+    <div class="controls">
+      <div>
+        <div class="ctrl-label">
+          ETH raised in presale <em id="eth-label">0 ETH</em>
+        </div>
+        <input type="range" id="eth-slider" min="0" max="350" step="1" value="0">
+      </div>
+
+      <div class="input-row">
+        <div class="field">
+          <input type="number" id="eth-input" value="0" min="0" step="0.1" placeholder="0">
+          <span>ETH raised</span>
+        </div>
+        <div class="field">
+          <input type="number" id="eth-price-input" value="2119" min="100" max="100000" step="100">
+          <span>$/ETH</span>
+        </div>
+      </div>
+
+      <div class="cap-note" id="cap-note">
+        30B presale tokens fully distributed. Any additional ETH continues moving the curve.
+      </div>
+    </div>
+
+    <div class="buy-section">
+      <div class="buy-label">Simulate a presale entry</div>
+      <div class="buy-btns">
+        <button class="buy-btn" onclick="addEth(5)">+5 ETH</button>
+        <button class="buy-btn" onclick="addEth(25)">+25 ETH</button>
+        <button class="buy-btn" onclick="addEth(50)">+50 ETH</button>
+        <button class="buy-btn" onclick="addEth(100)">+100 ETH</button>
+        <button class="buy-btn reset" onclick="resetEth()">Reset</button>
+      </div>
+    </div>
+
+    <div class="live-section">
+      <div class="live-row">
+        <button class="live-btn" id="live-btn" onclick="toggleLive()">
+          <div class="live-dot"></div>
+          Live
+        </button>
+        <button class="demo-btn" id="demo-btn" onclick="toggleDemo()">Demo</button>
+        <div class="live-status" id="live-status"></div>
+      </div>
+      <div class="api-field">
+        <span>API</span>
+        <input type="text" id="api-url" placeholder="https://your-api.com/presale — returns { eth: 2.5 }" spellcheck="false">
+      </div>
+    </div>
+  </div>
+
+  <!-- Chart card -->
+  <div class="chart-card">
+    <canvas id="chart"></canvas>
+    <div class="chart-label start">$20K</div>
+    <div class="chart-label end" id="end-label"></div>
+    <div class="cap-tag" id="cap-tag" style="display:none">TGE cap</div>
+  </div>
+
+</div>
+
+<script>
+// ── Model (Uniswap v4 concentrated liquidity) ─────────────────────────────
+const TOTAL_SUPPLY = 100e9;
+const LP_TOKENS    = 70e9;
+const MAX_TGE_TOK  = 30e9;
+const STARTING_FDV = 20000;
+const UPPER_FDV    = 1.3e9;
+
+const P_lower = STARTING_FDV / TOTAL_SUPPLY;
+const P_upper = UPPER_FDV    / TOTAL_SUPPLY;
+const sqrtPl  = Math.sqrt(P_lower);
+const sqrtPu  = Math.sqrt(P_upper);
+const L       = LP_TOKENS * sqrtPl * sqrtPu / (sqrtPu - sqrtPl);
+
+// Informational: where 30B tokens are sold (TGE marker, not a hard cap)
+const sqrtPc_cap = L * sqrtPu / ((LP_TOKENS - MAX_TGE_TOK) * sqrtPu + L);
+const USD_30B    = L * (sqrtPc_cap - sqrtPl);   // USD to sell 30B tokens
+const FDV_30B    = sqrtPc_cap * sqrtPc_cap * TOTAL_SUPPLY;
+const USD_FULL   = L * (sqrtPu - sqrtPl);        // USD to drain full LP
+
+// FDV from tokens sold into LP (uncapped)
+function fdvFromTokensSold(sold) {
+  const rem  = Math.max(LP_TOKENS - sold, LP_TOKENS * 0.0001);
+  const sqPc = 1 / (rem / L + 1 / sqrtPu);
+  return sqPc * sqPc * TOTAL_SUPPLY;
+}
+
+// Tokens sold from USD (no presale cap — market decides)
+function tokensSoldFromUSD(usd) {
+  const safeUsd = Math.min(usd, USD_FULL * 0.9997);
+  const sqPc    = Math.min(safeUsd / L + sqrtPl, sqrtPu * 0.9997);
+  return LP_TOKENS - L * (sqrtPu - sqPc) / (sqPc * sqrtPu);
+}
+
+// ── Chart config ──────────────────────────────────────────────────────────
+const NUM_DOTS   = 72;
+const MAX_ETH    = 350; // slider ceiling in ETH
+
+// Dynamic: recalculated each draw based on current ethPrice
+function getMaxTokens(ethPx) {
+  const usdMax = Math.min(MAX_ETH * ethPx, USD_FULL * 0.9997);
+  const sqPc   = Math.min(usdMax / L + sqrtPl, sqrtPu * 0.9997);
+  return LP_TOKENS - L * (sqrtPu - sqPc) / (sqPc * sqrtPu);
+}
+
+// ── Formatting ────────────────────────────────────────────────────────────
+function fmtMcap(v) {
+  if (v >= 1e9)  return '$' + (v/1e9).toFixed(2) + 'B';
+  if (v >= 1e6)  return '$' + (v/1e6).toFixed(2) + 'M';
+  if (v >= 1e3)  return '$' + Math.round(v/1e3) + 'K';
+  return '$' + Math.round(v);
+}
+
+function fmtEth(e) {
+  if (e === 0) return '0 ETH';
+  if (e < 0.01) return e.toFixed(3) + ' ETH';
+  if (e < 10)   return e.toFixed(2) + ' ETH';
+  return e.toFixed(1) + ' ETH';
+}
+
+// ── State ─────────────────────────────────────────────────────────────────
+let ethRaised = 0;
+let ethPrice  = 3500;
+
+// ── Canvas ────────────────────────────────────────────────────────────────
+const canvas = document.getElementById('chart');
+const ctx    = canvas.getContext('2d');
+
+function drawChart() {
+  const W = canvas.offsetWidth;
+  const H = canvas.offsetHeight;
+  if (!W || !H) return;
+
+  canvas.width  = W * devicePixelRatio;
+  canvas.height = H * devicePixelRatio;
+  ctx.scale(devicePixelRatio, devicePixelRatio);
+  ctx.clearRect(0, 0, W, H);
+
+  const PAD = { t: 28, r: 28, b: 38, l: 28 };
+  const cW  = W - PAD.l - PAD.r;
+  const cH  = H - PAD.t - PAD.b;
+
+  // Dynamic range — always covers 0→350 ETH at current price
+  const maxTokens     = getMaxTokens(ethPrice);
+  const maxFdvDisplay = fdvFromTokensSold(maxTokens);
+
+  // Coordinate helpers (tokens → x, fdv → y, linear both)
+  const toX    = tok => PAD.l + (tok / maxTokens) * cW;
+  const toY    = fdv => PAD.t + cH - (fdv / maxFdvDisplay) * cH;
+  const clampY = y   => Math.max(PAD.t, Math.min(PAD.t + cH, y));
+
+  // Current tokens sold (uncapped — market decides)
+  const usdRaised = Math.min(ethRaised * ethPrice, USD_FULL * 0.9997);
+  const curTokens = tokensSoldFromUSD(usdRaised);
+  const curFDV    = fdvFromTokensSold(curTokens);
+
+  // ── Build dot list ─────────────────────────────────────────────────────
+  const dots = [];
+  for (let i = 0; i <= NUM_DOTS; i++) {
+    const tok = (i / NUM_DOTS) * maxTokens;
+    const fdv = fdvFromTokensSold(tok);
+    dots.push({ tok, fdv, x: toX(tok), y: clampY(toY(fdv)) });
+  }
+
+  // ── Draw future line (dim) ─────────────────────────────────────────────
+  ctx.beginPath();
+  dots.forEach((d, i) => i === 0 ? ctx.moveTo(d.x, d.y) : ctx.lineTo(d.x, d.y));
+  ctx.strokeStyle = 'rgba(74,222,128,0.1)';
+  ctx.lineWidth   = 1.5;
+  ctx.stroke();
+
+  // ── Area fill under active curve ───────────────────────────────────────
+  if (curTokens > 0) {
+    ctx.save();
+    ctx.beginPath();
+    let started = false;
+    for (const d of dots) {
+      if (d.tok > curTokens + 1e6) break;
+      if (!started) { ctx.moveTo(d.x, d.y); started = true; }
+      else ctx.lineTo(d.x, d.y);
+    }
+    // to current exact position
+    const curX = toX(curTokens);
+    const curY = clampY(toY(curFDV));
+    ctx.lineTo(curX, curY);
+    ctx.lineTo(curX, PAD.t + cH);
+    ctx.lineTo(PAD.l, PAD.t + cH);
+    ctx.closePath();
+    const g = ctx.createLinearGradient(0, PAD.t, 0, PAD.t + cH);
+    g.addColorStop(0,   'rgba(74,222,128,0.12)');
+    g.addColorStop(0.7, 'rgba(74,222,128,0.04)');
+    g.addColorStop(1,   'rgba(74,222,128,0)');
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.restore();
+
+    // Active line
+    ctx.beginPath();
+    started = false;
+    for (const d of dots) {
+      if (d.tok > curTokens + 1e6) break;
+      if (!started) { ctx.moveTo(d.x, d.y); started = true; }
+      else ctx.lineTo(d.x, d.y);
+    }
+    ctx.lineTo(curX, curY);
+    ctx.strokeStyle = '#4ade80';
+    ctx.lineWidth   = 2;
+    ctx.stroke();
+  }
+
+  // ── TGE cap vertical line ──────────────────────────────────────────────
+  const capX = toX(MAX_TGE_TOK);
+  ctx.save();
+  ctx.strokeStyle  = 'rgba(227,179,65,0.22)';
+  ctx.lineWidth    = 1;
+  ctx.setLineDash([3, 5]);
+  ctx.beginPath();
+  ctx.moveTo(capX, PAD.t);
+  ctx.lineTo(capX, PAD.t + cH);
+  ctx.stroke();
+  ctx.restore();
+
+  // Position cap tag HTML element
+  const card    = canvas.parentElement;
+  const cardW   = card.offsetWidth;
+  const capXPct = (capX / W) * 100;
+  const capTagEl = document.getElementById('cap-tag');
+  capTagEl.style.display   = 'block';
+  capTagEl.style.bottom    = '16px';
+  capTagEl.style.left      = `calc(${capXPct}% + 6px)`;
+
+  // ── Draw dots ─────────────────────────────────────────────────────────
+  for (const d of dots) {
+    const active  = d.tok <= curTokens;
+    const atCap   = d.tok <= MAX_TGE_TOK;
+    const r       = active ? 4.5 : 2.5;
+
+    if (active) {
+      // glow ring
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, r + 4, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(74,222,128,0.08)';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = '#4ade80';
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(74,222,128,0.15)';
+      ctx.fill();
+    }
+  }
+
+  // ── Current position — prominent dot ──────────────────────────────────
+  if (curTokens > 0) {
+    const cx = toX(curTokens);
+    const cy = clampY(toY(curFDV));
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(74,222,128,0.06)';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, 7, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(74,222,128,0.3)';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#4ade80';
+    ctx.fill();
+  }
+
+  // ── Start dot ─────────────────────────────────────────────────────────
+  ctx.beginPath();
+  ctx.arc(PAD.l, clampY(toY(STARTING_FDV)), 4, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(74,222,128,0.4)';
+  ctx.fill();
+
+  // ── End label (current FDV) ────────────────────────────────────────────
+  const endEl = document.getElementById('end-label');
+  if (curTokens > 0) {
+    endEl.textContent = fmtMcap(curFDV);
+    endEl.classList.add('visible');
+  } else {
+    endEl.classList.remove('visible');
+  }
+}
+
+// ── Update left panel ─────────────────────────────────────────────────────
+function updatePanel() {
+  ethPrice = parseFloat(document.getElementById('eth-price-input').value) || 2119;
+
+  const usdRaised = Math.min(ethRaised * ethPrice, USD_FULL * 0.9997);
+  const curTokens = tokensSoldFromUSD(usdRaised);
+  const curFDV    = fdvFromTokensSold(curTokens);
+  const mult      = curFDV / STARTING_FDV;
+  // Informational: show note when 30B tokens (~full presale alloc) are sold
+  const atCap     = curTokens >= MAX_TGE_TOK * 0.999;
+
+  document.getElementById('mcap-val').textContent   = fmtMcap(curFDV);
+  document.getElementById('mult-val').textContent   = mult.toFixed(2) + 'x';
+  document.getElementById('eyebrow-eth').textContent = fmtEth(ethRaised);
+  document.getElementById('eth-label').textContent   = fmtEth(ethRaised);
+  document.getElementById('cap-note').classList.toggle('show', atCap);
+
+}
+
+function updateAll() {
+  updatePanel();
+  drawChart();
+}
+
+// ── Buy simulation ────────────────────────────────────────────────────────
+function addEth(amount) {
+  stopDemo();
+  animateTo(Math.min(ethRaised + amount, MAX_ETH), 600);
+}
+
+function resetEth() {
+  stopDemo();
+  animateTo(0, 500);
+}
+
+// ── Smooth animation ──────────────────────────────────────────────────────
+let animFrom = 0, animTarget = 0, animStart = null, animRaf = null;
+
+function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+
+function animateTo(target, duration = 700) {
+  if (animRaf) cancelAnimationFrame(animRaf);
+  animFrom   = ethRaised;
+  animTarget = target;
+  animStart  = null;
+
+  function step(ts) {
+    if (!animStart) animStart = ts;
+    const t = Math.min((ts - animStart) / duration, 1);
+    ethRaised = animFrom + (animTarget - animFrom) * easeOutCubic(t);
+    document.getElementById('eth-slider').value = ethRaised;
+    document.getElementById('eth-input').value  = ethRaised.toFixed(2);
+    updateAll();
+    if (t < 1) animRaf = requestAnimationFrame(step);
+    else { ethRaised = animTarget; updateAll(); }
+  }
+  animRaf = requestAnimationFrame(step);
+}
+
+// ── Live polling ──────────────────────────────────────────────────────────
+let liveInterval = null;
+let isLive       = false;
+
+function setStatus(msg, type = '') {
+  const el = document.getElementById('live-status');
+  el.textContent  = msg;
+  el.className    = 'live-status ' + type;
+}
+
+async function pollOnce() {
+  const url = document.getElementById('api-url').value.trim();
+  if (!url) { setStatus('No API URL set', 'err'); return; }
+
+  try {
+    const res  = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    // Accept: { eth }, { raised }, { total }, { amount }, or bare number
+    const val  = typeof data === 'number' ? data
+               : data.eth ?? data.raised ?? data.total ?? data.amount ?? null;
+    if (val === null) throw new Error('Unexpected format');
+    const newEth = parseFloat(val);
+    if (Math.abs(newEth - ethRaised) > 0.001) animateTo(newEth);
+    setStatus('Last update: ' + new Date().toLocaleTimeString(), 'ok');
+  } catch (e) {
+    setStatus('Error: ' + e.message, 'err');
+  }
+}
+
+function toggleLive() {
+  isLive = !isLive;
+  const btn = document.getElementById('live-btn');
+  btn.classList.toggle('active', isLive);
+
+  if (isLive) {
+    stopDemo();
+    pollOnce();
+    liveInterval = setInterval(pollOnce, 8000);
+    setStatus('Polling every 8s…', 'ok');
+  } else {
+    clearInterval(liveInterval);
+    liveInterval = null;
+    setStatus('');
+  }
+}
+
+// ── Demo mode ─────────────────────────────────────────────────────────────
+let demoInterval = null;
+let isDemo       = false;
+let demoEth      = 0;
+
+function toggleDemo() {
+  isDemo = !isDemo;
+  const btn = document.getElementById('demo-btn');
+  btn.textContent = isDemo ? 'Stop' : 'Demo';
+  btn.style.color = isDemo ? 'var(--green)' : '';
+
+  if (isDemo) {
+    if (isLive) toggleLive();     // stop live if running
+    demoEth = 0;
+    animateTo(0, 300);
+    setStatus('Demo running…', 'ok');
+    demoInterval = setInterval(() => {
+      demoEth = Math.min(demoEth + MAX_ETH / 18, MAX_ETH);
+      animateTo(demoEth, 900);
+      if (demoEth >= MAX_ETH) stopDemo();
+    }, 1100);
+  } else {
+    stopDemo();
+  }
+}
+
+function stopDemo() {
+  clearInterval(demoInterval);
+  demoInterval = null;
+  isDemo = false;
+  const btn = document.getElementById('demo-btn');
+  btn.textContent = 'Demo';
+  btn.style.color = '';
+  if (!isLive) setStatus('');
+}
+
+// ── Input bindings ────────────────────────────────────────────────────────
+document.getElementById('eth-slider').addEventListener('input', e => {
+  stopDemo();
+  if (animRaf) { cancelAnimationFrame(animRaf); animRaf = null; }
+  ethRaised = parseFloat(e.target.value) || 0;
+  document.getElementById('eth-input').value = ethRaised.toFixed(2);
+  updateAll();
+});
+
+document.getElementById('eth-input').addEventListener('input', e => {
+  stopDemo();
+  ethRaised = Math.max(0, parseFloat(e.target.value) || 0);
+  document.getElementById('eth-slider').value = ethRaised;
+  updateAll();
+});
+
+document.getElementById('eth-price-input').addEventListener('input', () => {
+  updateAll();
+});
+
+// ── Resize ────────────────────────────────────────────────────────────────
+new ResizeObserver(() => drawChart()).observe(canvas.parentElement);
+window.addEventListener('resize', () => drawChart());
+
+// ── Init ──────────────────────────────────────────────────────────────────
+updateAll();
+</script>
+</body>
+</html>
